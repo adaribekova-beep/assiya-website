@@ -418,6 +418,35 @@
         if (location.search.indexOf('sent=1') !== -1) {
             document.getElementById('sentMsg').hidden = false;
         }
+        var enqForm = document.getElementById('enquiryForm');
+        enqForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var btn = enqForm.querySelector('button[type=submit]');
+            var label = btn.textContent;
+            btn.disabled = true; btn.textContent = 'Sending...';
+            var data = {};
+            new FormData(enqForm).forEach(function (v, k) { if (k !== '_next') data[k] = v; });
+            var ctrl = new AbortController();
+            var timer = setTimeout(function () { ctrl.abort(); }, 20000);
+            fetch('https://formsubmit.co/ajax/a.daribekova@gmail.com', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(data),
+                signal: ctrl.signal
+            }).then(function (r) { return r.json(); }).then(function (j) {
+                clearTimeout(timer);
+                if (j && (j.success === 'true' || j.success === true)) {
+                    enqForm.hidden = true;
+                    var m = document.getElementById('sentMsg');
+                    m.hidden = false;
+                    m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else { throw new Error('not sent'); }
+            }).catch(function () {
+                clearTimeout(timer);
+                btn.disabled = false; btn.textContent = label;
+                enqForm.submit();
+            });
+        });
     </script>
 </body>
 </html>
